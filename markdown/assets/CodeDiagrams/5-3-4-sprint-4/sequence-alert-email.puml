@@ -1,0 +1,50 @@
+@startuml sequence-alert-email
+!theme plain
+title AniTec — Detección de un vencimiento, alerta y correo (Sprint 4)
+' Fuente: Anitec.Platform/Notifications (DueDateScanningService, DueDateScanService, AlertCommandService, AlertNotifier, ResendEmailNotificationService)
+' El correo es un canal adicional: si falla, la alerta existe igual y se reintenta en la pasada siguiente (hasta 3 veces).
+
+participant "DueDateScanningService\n(BackgroundService,\ncada 15 min, en cada réplica)" as Scan
+participant "Servicios de consulta\nSanitary / Activities / Livestock" as Query
+participant "AlertCommandService" as Cmd
+database "Base del núcleo\n(índice único: fuente +\nfecha de vencimiento)" as Db
+participant "AlertNotifier" as Notifier
+participant "ResendEmailNotificationService" as Resend
+participant "Resend\n(API REST)" as Api
+actor "Ganadero" as Owner
+
+Scan -> Query : eventos sanitarios con NextDueDate <= hoy\nactividades no completadas con fecha <= hoy\ndueño del animal
+loop por cada vencimiento
+  Scan -> Cmd : CreateAlertCommand(fuente, id, dueño, título, fecha)
+  Cmd -> Db : ¿ya existe esa fuente y fecha?
+  alt ya existe (otra pasada o la otra réplica)
+    Cmd --> Scan : AlertAlreadyExists (no es un error)
+  else nueva
+    Cmd -> Db : inserta la alerta (Pending)
+    note right: si dos réplicas insertan a la vez,\nel índice único rechaza a una\ny esa olvida su copia
+  end
+end
+Scan -> Cmd : reactivar alertas pospuestas cuya nueva fecha llegó
+Scan -> Notifier : NotifyPendingAsync()
+loop alertas Pending sin correo enviado y con menos de 3 intentos
+  Notifier -> Notifier : busca el correo del perfil del dueño
+  alt sin correo
+    Notifier -> Db : agota los intentos (la alerta sigue listada)
+  else con correo
+    Notifier -> Resend : SendAsync(correo)
+    alt sin clave configurada
+      Resend --> Notifier : Disabled (no se gasta un intento)
+    else Resend acepta
+      Resend -> Api : POST /emails (Bearer)
+      Api --> Resend : 200
+      Notifier -> Db : NotifiedAt
+    else falla o no responde en 10 s
+      Resend --> Notifier : Failed (solo el código de estado)
+      Notifier -> Db : suma un intento
+    end
+  end
+end
+
+Owner -> Cmd : GET /api/v1/alerts\nPATCH confirm | snooze (motivo, 1 a 30 días) | close
+Cmd -> Db : solo las alertas del dueño (otra alerta responde 404)
+@enduml
