@@ -8,7 +8,7 @@ El periodo cubierto se fijará al cerrar el Sprint; el estado que describe esta 
 
 El Sprint reúne dos User Stories del Product Backlog, US-070 (confirmar la atención de una alerta, EP-007) y US-074 (consultar la auditoría de información sensible, EP-015 y EP-016), y las Technical Stories y restricciones que las habilitan: TS-028 (autorización de mínimo privilegio y auditoría), TS-029 (observabilidad distribuida) y TS-030 (pruebas de contratos, seguridad y sincronización; aquí, el flujo de integración continua). Los escenarios de calidad que gobiernan el Sprint son QAS-03 (seguimiento sanitario oportuno, alertas) y QAS-10 (diagnóstico de una falla distribuida). Además se atienden los límites que el informe del Sprint 3 declaró: el límite de animales de los planes, las imágenes que se pierden al reiniciar, el ingreso interno de los servicios, la primera ejecución del CI y el plazo de la base de Aiven. El total comprometido es de **10 Story Points** (valores del Product Backlog, sección 3.4); el resto del trabajo son historias técnicas y deuda, que no llevan puntos.
 
-**URL del tablero:** el tablero de Trello del Sprint 4 se crea al cerrar el Sprint, junto con la fecha; hasta entonces el estado de las tareas es el de la tabla siguiente.
+**URL del tablero:** <https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos> (tablero privado; el enlace de invitación se agrega al compartirlo con el equipo).
 
 ### User Stories del Sprint
 
@@ -373,4 +373,14 @@ Estos hallazgos se suman a los de 5.3.3.6 (región de MySQL) y quedan en `deploy
 
 ## 5.3.4.8. Kanban Board --> Avance 5
 
-Esta sección se completa al cerrar el Sprint con el tablero de Trello.
+El tablero de Trello del Sprint 4 (<https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos>) tiene las listas `Sprint Backlog`, `To-do`, `In-Process`, `To-Review` y `Done`. Estado al 27/11/2026:
+
+| Lista | Tarjetas |
+|---|---|
+| Sprint Backlog | US-070 (5 SP) y US-074 (5 SP) |
+| To-do | T-56 (Azure Files, no se pudo en el entorno express) y T-58 (regla de alerta 5xx y alerta de costos, no ejecutada) |
+| In-Process | T-67 y T-68 (documentación e informe: faltan las capturas, las calificaciones y la fecha de cierre) |
+| To-Review | (vacía) |
+| Done | T-53, T-54, T-55, T-57, T-59, T-60, T-61, T-62, T-63, T-64, T-65 y T-66 |
+
+Las capturas del tablero (`trello-sprint-4.png`) se agregan al cerrar el Sprint, junto con la fecha de cierre y el enlace de invitación.
