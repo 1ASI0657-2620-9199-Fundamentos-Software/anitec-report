@@ -102,10 +102,10 @@ Fragmento agregado sobre el Diagrama de Contenedores ya extendido en las Iteraci
 
 | Backlog Item | Estado |
 |---|---|
-| 1. Registro de auditoría (US-074) | Diseño completo — Implementación pendiente |
-| 2. Observabilidad distribuida (TS-029) | Diseño completo — Implementación pendiente |
-| 3. Tácticas de disponibilidad (Circuit Breaker, Health Check) | Diseño completo — Implementación pendiente |
-| 4. Catálogo de pruebas (TS-030) | Diseño completo — Implementación pendiente |
+| 1. Registro de auditoría (US-074) | Diseño completo; **implementado en el Sprint 4** (sección 5.3.4) |
+| 2. Observabilidad distribuida (TS-029) | Diseño completo; **implementada en parte en el Sprint 4**: identificador de correlación y registros JSON en el gateway, el núcleo y Subscriptions; sin métricas ni trazas |
+| 3. Tácticas de disponibilidad (Circuit Breaker, Health Check) | Diseño completo; **implementadas en el Sprint 4** (el health check ya existía desde el Sprint 3) |
+| 4. Catálogo de pruebas (TS-030) | Diseño completo; **implementado en parte** (Sprints 2 a 4): contratos, autorización, aislamiento, alertas y telemetría; la idempotencia y los conflictos de sincronización no existen porque la iteración 4 no se implementó |
 | 5. Cierre de riesgos trasladados | Ver tabla siguiente |
 
 ### Cierre del capítulo — estado final de los riesgos trasladados entre iteraciones
@@ -124,3 +124,5 @@ Fragmento agregado sobre el Diagrama de Contenedores ya extendido en las Iteraci
 | Administración/revocación de API keys de dispositivo | Iteración 6 | **No resuelto** — el diseño asume una emisión/revocación manual (4.3.6.4); un panel de administración de credenciales de dispositivo queda fuera de alcance de este informe. |
 
 **Revisión de la meta:** cumplida. Las siete iteraciones de este informe producen una arquitectura objetivo coherente y trazable: una estructura base validada (Iteración 1), autorización por recurso y flujo de aprobación diseñados sobre una brecha real encontrada en el código (Iteración 2), un primer servicio extraído con justificación basada en evidencia (Iteración 3), un protocolo de sincronización móvil completo aunque aún no implementado (Iteración 4), un mecanismo de alertas y notificaciones que cierra una brecha entre lo prometido en el Context Diagram y lo realmente integrado (Iteración 5), un canal de ingesta real para los dispositivos IoT que hasta ahora solo tenían CRUD simulado (Iteración 6), y la observabilidad/confiabilidad que hace operable todo lo anterior (esta iteración). Lo que queda explícitamente fuera de alcance — una segunda ola de extracción de servicios con eventos asíncronos, y la administración de credenciales de dispositivo — se deja señalado como trabajo futuro, no oculto.
+
+**Nota de estado (Sprint 4, 27/11/2026):** la auditoría, el identificador de correlación y las tácticas de disponibilidad se implementaron en el Sprint 4 (sección 5.3.4); QAS-10 se verificó en Compose (el mismo identificador en los registros del gateway, el núcleo y Subscriptions). Diferencias con el diseño: la auditoría se escribe desde los controladores después de la operación y no es atómica con ella, la tabla se llama `audit_log_entries` y lleva `owner_user_id` para decidir quién la lee; no se usó Serilog sino el registro JSON integrado de .NET; el circuit breaker se aplica a Subscriptions → Stripe y a la llamada nueva del núcleo hacia Subscriptions (cada réplica tiene su propio circuito), no en el gateway, que ya tenía comprobaciones de salud. Siguen sin implementarse las métricas, las trazas distribuidas, los eventos asíncronos entre servicios y la administración de claves de dispositivo.

@@ -1,0 +1,29 @@
+@startuml sequence-correlation
+!theme plain
+title AniTec — Un identificador de correlación a través de los componentes (Sprint 4, QAS-10)
+' Fuente: CorrelationIdMiddleware del gateway, del núcleo y de Subscriptions; AuditLogger; SubscriptionPlanClient.
+
+actor "Usuario" as User
+participant "API Gateway" as Gw
+participant "Núcleo" as Core
+participant "Subscriptions" as Subs
+database "audit_log_entries" as Audit
+collections "Registros JSON\n(docker compose logs /\nLog Analytics)" as Logs
+
+User -> Gw : DELETE /api/v1/animals/5
+Gw -> Gw : genera X-Correlation-Id (o conserva uno válido)\ncualquier otro valor se reemplaza
+Gw -> Logs : HTTP DELETE /api/v1/animals/5 responded 204 in N ms\n[CorrelationId]
+Gw -> Core : reenvía con el mismo X-Correlation-Id
+Core -> Core : lo pone en el ámbito del registro y en la respuesta
+Core -> Subs : pregunta el plan (GET active-plan)\ncon el mismo X-Correlation-Id
+Subs -> Logs : HTTP GET .../active-plan responded 200\n[mismo CorrelationId]
+Core -> Audit : DeleteAnimal con actor, dueño, recurso\ny el mismo correlation_id
+Core -> Logs : HTTP DELETE ... responded 204\n[mismo CorrelationId]
+Core --> Gw : 204 + X-Correlation-Id
+Gw --> User : 204 + X-Correlation-Id
+note over Logs
+  Por el id se reconstruye la cadena completa.
+  La línea final no lleva cabeceras, parámetros de la URL ni cuerpo:
+  ningún token llega al registro por esa vía.
+end note
+@enduml

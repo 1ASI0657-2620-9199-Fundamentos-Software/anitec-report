@@ -11,8 +11,8 @@ cloud "Stripe\n(modo de prueba)" as Stripe
 rectangle "Grupo de recursos rg-anitec-sprint3 (East US 2)" {
   rectangle "Entorno de Container Apps cae-anitec-sprint3 (Consumo)" {
     component "ca-gateway\nYARP, ingreso externo HTTPS\n1 a 2 réplicas" as Gw
-    component "ca-core\nnúcleo (monolito modular)\ningreso interno, 2 réplicas fijas" as Core
-    component "ca-subscriptions\ningreso interno, 1 réplica" as Subs
+    component "ca-core\nnúcleo (monolito modular)\ningreso externo (JWT), 2 réplicas fijas" as Core
+    component "ca-subscriptions\ningreso externo (JWT), 1 réplica" as Subs
   }
   component "acranitecd188d9\nContainer Registry (Basic)" as Acr
   component "log-anitec-sprint3\nLog Analytics (tope 0,5 GB/día)" as Log
@@ -26,8 +26,8 @@ cloud "Aiven\nMySQL gratuito\n(base real del núcleo)" as Aiven
 
 User --> Spa
 Spa --> Gw : HTTPS/JSON (JWT)
-Gw --> Core : HTTPS interno
-Gw --> Subs : HTTPS interno
+Gw --> Core : HTTPS
+Gw --> Subs : HTTPS
 Core --> Aiven : SQL (TLS)
 Subs --> Mysql : SQL (TLS)
 Subs --> Stripe : Checkout

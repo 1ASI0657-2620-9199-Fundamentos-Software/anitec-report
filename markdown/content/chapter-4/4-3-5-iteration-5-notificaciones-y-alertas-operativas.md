@@ -105,12 +105,14 @@ Diagrama regenerado en Structurizr DSL — el bounded context `Notifications` es
 
 | Backlog Item | Estado |
 |---|---|
-| 1. Modelo de datos de `Alert` | Diseño completo (to-be) |
-| 2. Scheduler de detección de vencimientos | Diseño completo (to-be) |
-| 3. Endpoints confirmar/posponer/cerrar | Diseño completo (to-be) |
-| 4. Integración real con Resend | Diseño completo (to-be) |
+| 1. Modelo de datos de `Alert` | Done (diseño); **implementado en el Sprint 4** (sección 5.3.4) |
+| 2. Scheduler de detección de vencimientos | Done (diseño); **implementado en el Sprint 4** como `BackgroundService` en cada réplica del núcleo |
+| 3. Endpoints confirmar/posponer/cerrar | Done (diseño); **implementado en el Sprint 4**; posponer exige un motivo |
+| 4. Integración real con Resend | Done (diseño); **implementado en el Sprint 4** y probado con un servidor simulado; **ningún correo real se envió** (falta la clave de Resend y los perfiles no tienen correo) |
 | 5. Documentar el primer *background worker* del sistema | Done |
 
 **Revisión de la meta:** cumplida a nivel de diseño — QAS-03 y la preocupación #7 comparten ahora una solución concreta y trazable a un bounded context, una entidad y un flujo de detección específicos, en vez de permanecer como una preocupación documentada sin dueño. Se reitera: **no existe código de `Notifications`, del scheduler ni de la integración con Resend a la fecha de este informe** — es un diseño para implementación futura, igual que el resto del capítulo.
 
 **Riesgo que se traslada:** el diseño de pruebas para el scheduler (¿qué pasa si el proceso se reinicia entre ciclos? ¿se duplican alertas?) y la observabilidad de sus fallos silenciosos corresponden naturalmente a la Iteración 7 (Observabilidad y Confiabilidad Operativa), donde se retoman junto con el resto de la trazabilidad operativa del sistema.
+
+**Nota de estado (Sprint 4, 27/11/2026):** las alertas se implementaron y se desplegaron en el Sprint 4 (sección 5.3.4). Un proceso en segundo plano crea una alerta por cada seguimiento sanitario o actividad vencida que nadie confirmó; el ganadero las confirma, las pospone con un motivo o las cierra, y una alerta vencida sigue visible. Se verificó en Compose y en Azure que dos réplicas escaneando a la vez no duplican alertas (índice único). Diferencias con el diseño: la alerta guarda `Title`, `AnimalId` y `SourceDueDate` en lugar de `Message`; el «hoy» usa UTC-5; el correo usa la API REST de Resend sin SDK, con hasta 3 intentos, y se envía al correo del perfil del ganadero; solo el ganadero dueño recibe alertas. El envío real de correo no se comprobó.
