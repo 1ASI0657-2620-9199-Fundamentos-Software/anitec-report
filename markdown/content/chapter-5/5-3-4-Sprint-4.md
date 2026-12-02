@@ -68,6 +68,8 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 11. **El límite de animales se aplica solo donde un plan lo dice y falla abierto.** Es la primera llamada del núcleo a otro servicio y es el punto donde 4.3.7 pedía el circuit breaker. Sin suscripción activa, sin `Subscriptions__BaseUrl` o con Subscriptions caído (timeout, error o circuito abierto) el ganadero sigue registrando animales: de lo contrario una falla de pagos detendría la operación del ganado y QAS-09 dejaría de cumplirse. Con plan activo, si los animales actuales más los nuevos superan `MaxAnimals`, responde 409 con el código `PLAN_LIMIT_REACHED`. Quienes no tienen plan **no** quedan limitados: es una decisión de producto que mantiene a los usuarios actuales.
 12. **La llamada reenvía el token y el identificador de correlación.** El núcleo envía a Subscriptions el mismo `Authorization` del ganadero (el servicio valida la firma y lee la identidad de los claims) y el mismo `X-Correlation-Id`, de modo que una petición se sigue a través de los tres componentes.
 
+13. **El registro acepta un correo opcional (agregado el 02/12).** Los usuarios no tenían dónde escribir el correo al que enviar las alertas. `POST /api/v1/authentication/sign-up` acepta `email`; si llega, se crea el perfil del usuario con él (a través de la fachada de Profiles) y un formato inválido rechaza el registro con 400 antes de crear la cuenta. El correo no se usa para iniciar sesión ni se verifica que el buzón exista. Los usuarios anteriores no tienen una pantalla para agregarlo (solo por la API de perfiles).
+
 **Fuera de alcance de este Sprint (y declarado).** La iteración 4 (app Android, persistencia local, `POST /sync/batch`, idempotencia y conflictos de sincronización); los eventos asíncronos entre servicios (TS-027); la administración y revocación de claves de dispositivo; el reintento del gateway hacia otra réplica del núcleo; y las métricas y trazas distribuidas.
 
 **Defectos y hallazgos del Sprint.**
@@ -96,7 +98,7 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 - El correo solo llegará al buzón de la cuenta de Resend mientras se use el remitente de pruebas, y solo si el perfil del ganadero tiene un correo.
 - El frontend no tiene pruebas automatizadas.
 - Las imágenes que los usuarios suben siguen en el disco de cada réplica de Azure: se pierden al reiniciar y no se comparten (Azure Files no se admite en este entorno), y las que estaban en Render no se pueden recuperar.
-- En Azure ningún ganadero tiene un correo registrado en su perfil y la clave de Resend aún no está cargada: allí el correo de las alertas no se envía a nadie. El envío se comprobó solo en local contra la dirección de pruebas de Resend; no se comprobó la llegada a un buzón real.
+- La clave de Resend está cargada en Azure desde el 02/12, pero los usuarios que ya existían no tienen correo en su perfil: solo reciben correo quienes lo indiquen al registrarse (o por la API de perfiles). Con el remitente de pruebas de Resend, además, solo se entrega a la dirección de la cuenta de Resend. La llegada a un buzón real no se comprobó en este corte.
 - El backend antiguo de Render sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito el 21/12/2026.
 
 ## 5.3.4.2. Development Evidence for Sprint Review
@@ -121,6 +123,7 @@ Los commits siguen Conventional Commits y están en `develop` de cada repositori
 | `ee37742` | `develop` | El comando `uploads` limpia lo que creó cuando el entorno rechaza Azure Files. |
 | `7d255db` | `fix/alert-email-retry` | Solo un envío real gasta un intento de correo. |
 | `4b3c423` | `fix/alert-email-once-per-alert` | Un correo por alerta con dos réplicas. |
+| `71ee38f` | `feature/sign-up-email` | Correo opcional en el registro. |
 
 **Frontend (`anitec-frontend`).**
 
@@ -130,10 +133,11 @@ Los commits siguen Conventional Commits y están en `develop` de cada repositori
 | `946b537` | `feature/audit-log-view` | Vista de solo lectura de la auditoría. |
 | `2409ae6` | `feature/plan-limit-message` | Mensaje del límite de plan con enlace a los planes. |
 | `7b1900e` | `fix/audit-filter-all-option` | El filtro de auditoría muestra «Todas las operaciones». |
+| `ff9a421` | `feature/sign-up-email` | Campo de correo opcional en el formulario de registro. |
 
 ## 5.3.4.3. Testing Suite Evidence for Sprint Review
 
-Al 02/12/2026 el repositorio tiene **400 pruebas automatizadas**: 227 del núcleo, 100 de Subscriptions y 73 del gateway. Pasan 399 y una se omite (la de concurrencia sobre MySQL real, que solo corre cuando existe `SUBSCRIPTIONS_TEST_MYSQL`; en el flujo de CI y en el contenedor Linux de verificación sí se ejecutó y pasó). El Sprint 3 cerró con 297: el Sprint 4 agrega **103 pruebas** (86 en el núcleo, 16 en Subscriptions y 1 en el gateway).
+Al 02/12/2026 el repositorio tiene **410 pruebas automatizadas**: 237 del núcleo, 100 de Subscriptions y 73 del gateway. Pasan 409 y una se omite (la de concurrencia sobre MySQL real, que solo corre cuando existe `SUBSCRIPTIONS_TEST_MYSQL`; en el flujo de CI y en el contenedor Linux de verificación sí se ejecutó y pasó). El Sprint 3 cerró con 297: el Sprint 4 agrega **113 pruebas** (96 en el núcleo, 16 en Subscriptions y 1 en el gateway).
 
 ### Archivos `.feature` del Sprint
 
@@ -208,7 +212,7 @@ El 27/11/2026 se actualizaron las tres apps a las imágenes del Sprint 4 (`s4-b8
 
 **El escáner en Azure.** La consulta a Log Analytics (`ContainerAppConsoleLogs_CL`) mostró el primer paso del escáner de `ca-core` justo después del cambio: *«Due date scan finished: 12 alerts created»*, y en el mismo instante *«0 alerts created»* de la otra réplica. Es decir, las dos réplicas escanearon a la vez, se crearon 12 alertas (sobre los datos copiados desde Aiven) y no se duplicó ninguna: el comportamiento que 5.3.4.4 verificó en Compose se repitió en Azure. El notificador informó *«12 without address»*: los 12 dueños no tienen un perfil con correo (la tabla `profiles` de la base copiada tiene 0 filas) y además la clave de Resend no está configurada, así que **no se envió ningún correo**. Es la limitación más importante de US-070 en este corte: el correo solo llegará cuando el producto permita registrar el correo del ganadero y se configure la clave de Resend.
 
-**Latencia hacia la base en otra región.** El núcleo (East US 2) usa ahora una base en México Central. Medido desde el equipo del equipo con 30 peticiones por ruta: `/health` (no toca la base) con mediana de 387 ms y percentil 95 de 401 ms; un inicio de sesión inválido (una consulta a `users`) con mediana de 541 ms y percentil 95 de 561 ms. La diferencia, de unos 150 ms, es una cota superior del costo de la consulta entre regiones (incluye el trabajo del núcleo). **No hay medición anterior con Aiven**, así que no se puede afirmar si mejoró o empeoró.
+**Latencia hacia la base, antes y después.** Se comparó la duración que Entity Framework registra para la consulta de la tabla `users` desde `ca-core` (East US 2). **Antes**, con la base en Aiven (registros guardados en Log Analytics entre el 09/11 y el 27/11): mediana de **61 ms** y percentil 95 de 71 ms, en 49 consultas. **Después**, con la base en Azure (México Central), el 02/12 se subió unos minutos el nivel de registro de las consultas, se enviaron peticiones de inicio de sesión inválido y se restauró: mediana de **46 ms** y percentil 95 de 47 ms, en 29 consultas. La base nueva responde unos 15 ms antes. Son muestras pequeñas, de días distintos y con poca carga: no es una prueba de rendimiento. Una medición de punta a punta desde el equipo del equipo (30 peticiones) dio 387 ms de mediana en `/health` y 541 ms en un inicio de sesión inválido, cifras dominadas por la red hasta East US 2.
 
 **No se ejecutó en Azure:** el envío real de un correo (no hay clave de Resend), la alerta de errores 5xx, la alerta de costos y una sesión autenticada de punta a punta con los scripts de verificación (usan cuentas del entorno de desarrollo). El recorrido autenticado con datos reales queda para quien tenga una cuenta del sistema publicado.
 
@@ -381,6 +385,8 @@ El 27/11/2026, con autorización del equipo en cada paso, se hizo lo siguiente s
    La copia coincidió con el origen en filas, ids y `CHECKSUM TABLE` en las 12 tablas (Aiven usa otra versión de MySQL que Azure y aun así las sumas son iguales). Las comprobaciones previas no encontraron filas huérfanas en el origen y el script se negó a copiar de nuevo sobre tablas con datos (probado en Compose).
 5. **Actualización de las tres apps y cambio de base.** `CORE_DB=azure deploy.sh apps` creó nuevas revisiones de `ca-subscriptions`, `ca-core` y `ca-gateway` con las imágenes del Sprint 4, la dirección de Subscriptions en el núcleo y el secreto `db-conn` de `ca-core` apuntando a la base de Azure. Entre la copia y el cambio los usuarios podían escribir en Aiven: los datos escritos en esa ventana (minutos) no se copiaron. Volver atrás es `deploy.sh core-db aiven`; la base de Aiven quedó intacta como respaldo hasta su retiro (21/12/2026).
 6. **Comprobación.** Los resultados están en 5.3.4.4 («Verificación en Azure»): las tres apps sanas, endpoints nuevos presentes, base de Azure consultada y el escáner con las dos réplicas sin duplicar alertas.
+
+7. **Actualización del 02/12.** Las tres apps pasaron a las imágenes con las correcciones del correo y, después, con el correo opcional del registro; `ca-core` recibió la clave de Resend como secreto (`Resend__ApiKey`). Después del cambio, `/health` respondió 200, los tres destinos del gateway quedaron `Healthy` y un inicio de sesión inválido respondió 400.
 
 **El backend antiguo de Render** sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito; el frontend publicado apunta al gateway de Azure.
 
