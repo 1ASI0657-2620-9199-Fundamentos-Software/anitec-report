@@ -2,7 +2,7 @@
 
 El Sprint 4 lleva a código las iteraciones 5 y 7 del capítulo IV (alertas y notificaciones; observabilidad, auditoría y confiabilidad operativa) y atiende los límites que el Sprint 3 dejó declarados. Su objetivo es **que lo que ya funciona se pueda operar: reconstruir el recorrido de una petición entre componentes, saber quién hizo qué con los datos de un ganadero, avisar de los vencimientos que nadie atendió, proteger las llamadas a otros servicios para que una falla no se propague y mover la base del núcleo fuera de Aiven antes de que su plan gratuito se retire (21/12/2026)**. La iteración 4 del capítulo IV (aplicación móvil y sincronización edge-to-cloud) **no se implementa** en este Sprint: queda fuera de alcance y así se declara.
 
-El periodo cubierto se fijará al cerrar el Sprint; el estado que describe esta sección es el del **27/11/2026**. Todo lo que se afirma como verificado se ejecutó realmente en ese corte; lo que no se ejecutó se marca como diseñado o pendiente. La clave de Resend, la de Stripe, el secreto del JWT y las cadenas de conexión (incluida la de Aiven) no aparecen en ninguna parte de este informe ni de los repositorios: viven en variables de entorno, en archivos ignorados por Git y en los secretos de Azure. Como en los Sprints 2 y 3, la subsección de colaboración del equipo (5.3.4.7) no se redacta en este Sprint.
+El periodo cubierto se fijará al cerrar el Sprint; el estado que describe esta sección es el del **27/11/2026**, con las comprobaciones y correcciones del **02/12/2026** marcadas como tales. Todo lo que se afirma como verificado se ejecutó realmente en ese corte; lo que no se ejecutó se marca como diseñado o pendiente. La clave de Resend, la de Stripe, el secreto del JWT y las cadenas de conexión (incluida la de Aiven) no aparecen en ninguna parte de este informe ni de los repositorios: viven en variables de entorno, en archivos ignorados por Git y en los secretos de Azure. Como en los Sprints 2 y 3, la subsección de colaboración del equipo (5.3.4.7) no se redacta en este Sprint.
 
 ## 5.3.4.1. Sprint Backlog 4
 
@@ -62,7 +62,7 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 5. **Dos réplicas del núcleo escanean a la vez y el índice único evita los duplicados.** El diseño no contemplaba que el escáner corre en cada réplica. No se usa un bloqueo en memoria (no sirve entre procesos): el servicio consulta si existe la alerta y, si dos réplicas insertan en el mismo instante, el índice rechaza a una y esa olvida su copia. Se verificó con las dos réplicas del entorno Compose.
 6. **El «hoy» de los vencimientos usa UTC-5.** Las fechas de vencimiento no tienen hora; sin un desplazamiento, un ganadero en Perú recibiría a las 7 p. m. la alerta de mañana. El desplazamiento (`Notifications__UtcOffsetHours`, −5 por defecto) es fijo y no cambia con el horario de verano.
 7. **Posponer exige motivo y confirmar o cerrar guardan quién y cuándo.** US-070 pide «posponer justificadamente» y «registrar actor, fecha y resultado»: la alerta guarda `ResolvedByUserId`, `ResolvedAt` y `ResolutionReason`. Las transiciones inválidas (por ejemplo, posponer una alerta confirmada) responden 409.
-8. **Resend se usa por su API REST con `HttpClient`, sin SDK.** Una dependencia menos y una frontera más fácil de simular en las pruebas. El correo es un segundo paso: si falta la clave o el proveedor falla, la alerta existe igual (4.3.5.4). Sin clave no se gasta ningún intento; con clave, un fallo suma un intento y el notificador reintenta en las pasadas siguientes hasta 3 veces; una dirección inexistente agota los intentos. La dirección de destino es el correo del perfil que el ganadero creó para sí mismo; sin perfil con correo no se envía nada. Con el remitente de pruebas de Resend (`onboarding@resend.dev`) solo se entrega a la dirección de la cuenta de Resend.
+8. **Resend se usa por su API REST con `HttpClient`, sin SDK.** Una dependencia menos y una frontera más fácil de simular en las pruebas. El correo es un segundo paso: si falta la clave o el proveedor falla, la alerta existe igual (4.3.5.4). Solo un envío real gasta un intento: sin clave, sin correo registrado todavía o cuando Resend pide esperar (429), la alerta queda en espera; un fallo real suma un intento y el notificador reintenta en las pasadas siguientes hasta 3 veces. Cada réplica reserva la alerta antes de enviar (el número de intentos es un token de concurrencia) para que dos réplicas no manden el mismo correo. La dirección de destino es el correo del perfil que el ganadero creó para sí mismo; sin perfil con correo no se envía nada. Con el remitente de pruebas de Resend (`onboarding@resend.dev`) solo se entrega a la dirección de la cuenta de Resend.
 9. **No se usa Serilog.** 4.3.7.5 lo proponía; bastó el registro JSON integrado de .NET con los ámbitos activados (`Logging__Console__FormatterName=json`), que no agrega dependencias. Cada servicio escribe una línea de cierre por petición (`HTTP <método> <ruta> responded <estado> in <ms> ms`) sin cabeceras, sin parámetros de la URL y sin cuerpo. Se limitó Entity Framework a `Warning`: sin ese límite cada consulta SQL llenaba el registro (y la cuota diaria de Log Analytics de 0,5 GB). No hay métricas ni trazas distribuidas (OpenTelemetry): queda declarado.
 10. **El circuit breaker se aplica en las dos llamadas de red reales, no en el gateway.** 4.3.7.4 lo planteaba para Gateway → Subscriptions y Subscriptions → Stripe. El gateway ya tiene comprobaciones de salud activas y pasivas de YARP (el «heartbeat» del diseño) y responde de inmediato cuando no hay destino sano; lo que faltaba eran las llamadas con espera: Subscriptions → Stripe (pipeline de Polly: timeout de 10 s y circuito, **sin reintentos** porque una segunda sesión de Checkout abriría una segunda página de pago) y la llamada **nueva** del núcleo hacia Subscriptions (timeout de 2 s y circuito). Se abre cuando la mitad o más de al menos 3 llamadas de una ventana de 30 s fallaron, y queda abierto 30 s. Solo cuentan los fallos del proveedor (sin respuesta, 429, 5xx, timeout): una tarjeta rechazada, una petición inválida, una sesión inexistente o un ganadero sin plan no abren el circuito. **Cada réplica del núcleo tiene su propio circuito.**
 11. **El límite de animales se aplica solo donde un plan lo dice y falla abierto.** Es la primera llamada del núcleo a otro servicio y es el punto donde 4.3.7 pedía el circuit breaker. Sin suscripción activa, sin `Subscriptions__BaseUrl` o con Subscriptions caído (timeout, error o circuito abierto) el ganadero sigue registrando animales: de lo contrario una falla de pagos detendría la operación del ganado y QAS-09 dejaría de cumplirse. Con plan activo, si los animales actuales más los nuevos superan `MaxAnimals`, responde 409 con el código `PLAN_LIMIT_REACHED`. Quienes no tienen plan **no** quedan limitados: es una decisión de producto que mantiene a los usuarios actuales.
@@ -81,7 +81,10 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 | Azure rechazó montar Azure Files en el entorno de Container Apps. | El entorno es de tipo *express*, que solo admite volúmenes `EmptyDir` (5.3.4.6). | No se pudo corregir: las imágenes subidas siguen en el disco de cada réplica. El comando limpia lo que creó y lo explica. |
 | Con ingreso interno, el gateway recibía 404 de `ca-core` y `ca-subscriptions`; el nombre corto por HTTP fue rechazado. | El entorno *express* no tiene descubrimiento de servicios interno ni admite HTTP sin cifrar (5.3.4.6). | Se mantiene el ingreso externo protegido por el JWT y se corrigieron el informe y el diagrama del Sprint 3, que decían «interno». |
 | Durante esa prueba, el gateway y el núcleo quedaron unos minutos con direcciones HTTP que no funcionan en este entorno. | Error del equipo: los comandos de la prueba no se detenían ante el primer fallo. | Se volvió de inmediato a las direcciones HTTPS y `/gateway/status` mostró los tres destinos sanos. Los scripts nuevos deben detenerse ante el primer error. |
-| En Azure, el notificador informó 12 alertas «sin dirección»: ningún dueño tiene un perfil con correo. | La dirección de destino sale del perfil del ganadero y la tabla `profiles` de la base copiada tiene 0 filas; además falta la clave de Resend. | Sin corregir: se declara como limitación. Hace falta que el producto permita registrar el correo (por ejemplo al registrarse) y configurar la clave de Resend.
+| En Azure, el notificador informó 12 alertas «sin dirección»: ningún dueño tiene un perfil con correo. | La dirección de destino sale del perfil del ganadero y la tabla `profiles` de la base copiada tiene 0 filas; además falta la clave de Resend. | Sin corregir: se declara como limitación. Hace falta que el producto permita registrar el correo (por ejemplo al registrarse) y configurar la clave de Resend en Azure. |
+| (02/12) Una alerta de un dueño sin correo gastaba sus 3 intentos y no se enviaba nunca, aunque luego se registrara el correo. | El notificador marcaba los intentos como agotados al no hallar dirección. | Corregido: sin dirección la alerta espera; un 429 tampoco gasta intento (`fix/alert-email-retry`). Las 12 alertas creadas en Azure antes de la corrección quedaron con los intentos agotados. |
+| (02/12) Las dos réplicas podían enviar el mismo correo si sus pasadas coincidían. | Ambas leían las alertas pendientes antes de que la otra marcara el envío. | Corregido: la réplica reserva la alerta antes de enviar (`fix/alert-email-once-per-alert`), con dos pruebas de la carrera. En el entorno Compose, dos réplicas y 5 alertas con dirección: 5 envíos. |
+| (02/12) El filtro «Operación» de la auditoría aparecía vacío. | PrimeVue muestra vacío un valor nulo. | Corregido en el frontend (`fix/audit-filter-all-option`). |
 
 **Limitaciones y brechas conocidas del Sprint.**
 
@@ -90,10 +93,10 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 - El escáner lee todos los eventos sanitarios y las actividades en cada pasada: es adecuado para el volumen actual y habría que filtrar en la base con muchos más datos. Una alerta de un seguimiento sanitario que ya se atendió con un evento posterior sigue apareciendo hasta que el ganadero la confirme o la cierre.
 - Un ganadero sin plan activo no tiene límite de animales; el límite no se aplica al editar ni cuando un veterinario registra animales de un ganadero.
 - Cada réplica tiene su propio circuito: el estado del circuito no se comparte.
-- El correo solo llega al buzón de la cuenta de Resend mientras se use el remitente de pruebas, y solo si el perfil del ganadero tiene un correo.
+- El correo solo llegará al buzón de la cuenta de Resend mientras se use el remitente de pruebas, y solo si el perfil del ganadero tiene un correo.
 - El frontend no tiene pruebas automatizadas.
 - Las imágenes que los usuarios suben siguen en el disco de cada réplica de Azure: se pierden al reiniciar y no se comparten (Azure Files no se admite en este entorno), y las que estaban en Render no se pueden recuperar.
-- Con los datos actuales ningún ganadero tiene un correo registrado en su perfil y no hay clave de Resend: en este corte el correo de las alertas no se envía a nadie.
+- En Azure ningún ganadero tiene un correo registrado en su perfil y la clave de Resend aún no está cargada: allí el correo de las alertas no se envía a nadie. El envío se comprobó solo en local contra la dirección de pruebas de Resend; no se comprobó la llegada a un buzón real.
 - El backend antiguo de Render sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito el 21/12/2026.
 
 ## 5.3.4.2. Development Evidence for Sprint Review
@@ -116,6 +119,8 @@ Los commits siguen Conventional Commits y están en `develop` de cada repositori
 | `85afca7` | `feature/core-db-migration` | Script de migración de la base del núcleo y comandos del Sprint 4 en `deploy.sh`. |
 | `bba53f5` | `fix/uploads-not-on-express-environments` | Mejora del script de migración: espera a que el núcleo esté escuchando antes de dar por creado el esquema. (El mensaje del commit habla de Azure Files por un error de rama; su contenido es esta mejora.) |
 | `ee37742` | `develop` | El comando `uploads` limpia lo que creó cuando el entorno rechaza Azure Files. |
+| `7d255db` | `fix/alert-email-retry` | Solo un envío real gasta un intento de correo. |
+| `4b3c423` | `fix/alert-email-once-per-alert` | Un correo por alerta con dos réplicas. |
 
 **Frontend (`anitec-frontend`).**
 
@@ -124,20 +129,21 @@ Los commits siguen Conventional Commits y están en `develop` de cada repositori
 | `302cbc2` | `feature/alerts-center` | Centro de alertas con contador en el menú. |
 | `946b537` | `feature/audit-log-view` | Vista de solo lectura de la auditoría. |
 | `2409ae6` | `feature/plan-limit-message` | Mensaje del límite de plan con enlace a los planes. |
+| `7b1900e` | `fix/audit-filter-all-option` | El filtro de auditoría muestra «Todas las operaciones». |
 
 ## 5.3.4.3. Testing Suite Evidence for Sprint Review
 
-Al cierre de este corte el repositorio tiene **396 pruebas automatizadas**: 223 del núcleo, 100 de Subscriptions y 73 del gateway. Pasan 395 y una se omite (la de concurrencia sobre MySQL real, que solo corre cuando existe `SUBSCRIPTIONS_TEST_MYSQL`; en el flujo de CI y en el contenedor Linux de verificación sí se ejecutó y pasó). El Sprint 3 cerró con 297: el Sprint 4 agrega **99 pruebas** (82 en el núcleo, 16 en Subscriptions y 1 en el gateway).
+Al 02/12/2026 el repositorio tiene **400 pruebas automatizadas**: 227 del núcleo, 100 de Subscriptions y 73 del gateway. Pasan 399 y una se omite (la de concurrencia sobre MySQL real, que solo corre cuando existe `SUBSCRIPTIONS_TEST_MYSQL`; en el flujo de CI y en el contenedor Linux de verificación sí se ejecutó y pasó). El Sprint 3 cerró con 297: el Sprint 4 agrega **103 pruebas** (86 en el núcleo, 16 en Subscriptions y 1 en el gateway).
 
 ### Archivos `.feature` del Sprint
 
-Cuatro archivos nuevos de Reqnroll con **44 escenarios**, que se suman a los de los Sprints anteriores:
+Cuatro archivos nuevos de Reqnroll con **46 escenarios**, que se suman a los de los Sprints anteriores:
 
 | Archivo | Escenarios | Qué valida |
 |---|---|---|
 | `AuditLog.feature` | 9 | Una operación se registra con actor, dueño, acción y correlación; cada ganadero ve solo lo suyo; lo que un veterinario hace aparece al ganadero; filtro por acción; orden; **una fila no se puede modificar ni borrar**; un fallo de almacenamiento no deshace la operación; el controlador solo ofrece lectura y solo los ganaderos pueden leer. |
 | `Alerts.feature` | 18 | Un seguimiento vencido crea una alerta para el dueño del animal; uno futuro no; **escanear de nuevo no duplica, tampoco desde dos réplicas**; una fecha nueva tiene su propia alerta; actividades pendientes, completadas y sin dueño; la alerta vencida sigue visible; confirmar, posponer (motivo obligatorio, días de 1 a 30, vuelve al llegar la fecha), cerrar; una alerta confirmada no se pospone; **otro ganadero recibe «no encontrada» y el veterinario no tiene alertas**. |
-| `AlertEmail.feature` | 8 | El correo se envía una sola vez al dueño; si falla, la alerta queda y la pasada siguiente reintenta; tras 3 intentos se detiene; sin dirección no se intenta; sin clave no se gasta un intento; una alerta confirmada no se envía; una pospuesta se envía de nuevo al volver; un fallo del proveedor no impide crear alertas. |
+| `AlertEmail.feature` | 10 | El correo se envía una sola vez al dueño; si falla, la alerta queda y la pasada siguiente reintenta; tras 3 intentos se detiene; sin dirección no se intenta y, si luego se registra, se envía; un 429 no gasta intento; sin clave no se gasta un intento; una alerta confirmada no se envía; una pospuesta se envía de nuevo al volver; un fallo del proveedor no impide crear alertas. |
 | `AnimalPlanLimit.feature` | 9 | Sin plan no hay límite; dentro del límite se permite; al llegar al límite se rechaza; un lote que lo superaría se rechaza completo; solo cuentan los animales del ganadero; **con Subscriptions caído se permite**; sin dirección del servicio no se verifica; el veterinario y una petición sin token no se limitan. |
 
 Además hay pruebas xUnit: el middleware de correlación en el núcleo (10: identificador generado, conservado o reemplazado si es malformado, presente en todas las líneas del ámbito, línea de cierre sin cabeceras ni parámetros, nivel `Debug` para `/health`) y en Subscriptions y el gateway (la misma comprobación a través de la tubería HTTP real); el adaptador de Resend con un servidor simulado (9: sin clave no hay llamada, el token va como `Bearer`, los rechazos son un fallo con el código de estado y sin cuerpo ni clave, timeout, cancelación); el proceso en segundo plano (6: se apaga, corre, sobrevive a un fallo y a la carrera de dos réplicas); Stripe con un servidor simulado (8: el circuito se abre y responde de inmediato, se cierra cuando Stripe vuelve, los errores del usuario no lo abren, el timeout corta la llamada); el cliente del núcleo hacia Subscriptions (11: reenvío del token y de la correlación, 404, 5xx, timeout, circuito abierto y cerrado, un ganadero sin plan no cuenta como fallo); y el endpoint `active-plan` de Subscriptions (4).
@@ -208,7 +214,31 @@ El 27/11/2026 se actualizaron las tres apps a las imágenes del Sprint 4 (`s4-b8
 
 ### Frontend
 
-El frontend compila (`npm run build`) con las tres pantallas nuevas: el centro de alertas (con el contador en el menú y los diálogos de posponer y cerrar), la vista de auditoría y el aviso del límite de plan en el formulario de animales. Las capturas se agregan al cerrar el Sprint.
+El 02/12/2026 las pantallas nuevas se abrieron en el frontend en local contra el entorno Compose, con los usuarios de la semilla, y se capturaron con Edge sin interfaz. Se observa también un defecto visual anterior al Sprint: el botón seleccionado de los selectores segmentados (idioma, filtros) se ve oscuro con texto oscuro.
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/frontend-alertas.png" alt="Centro de alertas con cinco alertas vencidas" width="800">
+  <p><i><b>Figura</b>: centro de alertas del ganadero, con el contador en el menú, las etiquetas de vencida y pendiente y el aviso de correo enviado.</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/frontend-alerta-posponer.png" alt="Diálogo para posponer una alerta" width="800">
+  <p><i><b>Figura</b>: posponer una alerta exige un motivo y de 1 a 30 días.</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/frontend-auditoria.png" alt="Vista de auditoría del ganadero" width="800">
+  <p><i><b>Figura</b>: auditoría de solo lectura: fecha, quién, operación, recurso, resultado e identificador de la solicitud.</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/frontend-limite-de-plan.png" alt="Formulario de animales con el aviso del límite del plan" width="700">
+  <p><i><b>Figura</b>: al pedir 100 animales con el plan Ganadero Basico (80) y 5 registrados, el backend responde 409 y el formulario enlaza a los planes.</i></p>
+</div>
+
+### Correo de las alertas con Resend (entorno local)
+
+El 02/12/2026 se levantó Compose con la clave de Resend del equipo (leída del archivo ignorado por Git, sin imprimirla) y un perfil del ganadero con `delivered@resend.dev`, la dirección de pruebas de Resend que acepta el mensaje sin entregarlo a un buzón real. El registro de la réplica que envió mostró `Alert e-mails: 5 sent, 0 failed, 7 without address, 0 skipped` y la otra réplica `0 sent`; las 5 alertas quedaron marcadas con correo enviado. Las 7 alertas de los demás usuarios, sin correo, quedan en espera. Esto comprueba la clave, la llamada y el manejo de la respuesta; **no** comprueba la llegada del correo a un buzón real.
 
 ### Diagramas de los cambios del Sprint
 
@@ -366,6 +396,11 @@ Estos hallazgos se suman a los de 5.3.3.6 (región de MySQL) y quedan en `deploy
 ### Integración continua
 
 `.github/workflows/ci.yml` se ejecuta en cada push y pull request hacia `develop` y `main`: restaura, compila en Release, ejecuta las pruebas de la solución contra un MySQL descartable y construye las tres imágenes. Falló en sus dos primeras ejecuciones por causas ya corregidas (5.3.4.1) y desde `7b90ccf` está en verde. No publica ni despliega: el despliegue en Azure sigue siendo manual con `deploy.sh`.
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/github-actions-ci.png" alt="Ejecuciones del flujo CI en GitHub Actions" width="800">
+  <p><i><b>Figura</b>: ejecuciones del flujo CI en GitHub (captura del 02/12/2026). La ejecución #16 aparece cancelada porque la siguiente llegó antes de que terminara.</i></p>
+</div>
 
 ### Operación del entorno
 
