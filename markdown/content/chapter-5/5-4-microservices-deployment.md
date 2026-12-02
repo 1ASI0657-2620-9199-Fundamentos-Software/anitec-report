@@ -48,7 +48,7 @@ El primer diagrama muestra el despliegue del Sprint 3: los recursos de Azure y s
 
 **Seguimientos.**
 
-- **Migrar la base del núcleo.** *Hecho en el Sprint 4 (27/11/2026):* el núcleo usa la base `anitec-platform` del mismo servidor MySQL que Subscriptions, copiada desde Aiven con verificación de filas, ids y sumas de control (sección 5.3.4.6). Aiven queda intacta como respaldo hasta el 21/12/2026.
+- **Migrar la base del núcleo.** *Hecho en el Sprint 4 (27/11/2026):* el núcleo usa la base `anitec-platform` del mismo servidor MySQL que Subscriptions, copiada desde Aiven con verificación de filas, ids y sumas de control (sección 5.3.4.6). Los datos copiados siguen en Aiven como respaldo hasta el 21/12/2026; el 02/12 el backend antiguo de Render, al redesplegarse con `v1.4.0`, agregó allí las tablas nuevas de auditoría y alertas, sin modificar los datos existentes.
 - **Imágenes subidas por los usuarios.** Se guardan en el disco de cada contenedor y no se comparten entre réplicas ni sobreviven a un reinicio (hallazgo R6). En el Sprint 4 se intentó Azure Files y el entorno de Container Apps de tipo *express* no lo admite; la salida es Azure Blob Storage con un cambio de código, pendiente.
 - **Alertas y observabilidad.** *Sprint 4:* registro JSON con identificador de correlación en los tres servicios y consulta en Log Analytics por ese identificador. Siguen pendientes la regla de alerta de errores 5xx (escrita en `deploy.sh alert-rule`, no ejecutada), la alerta de costos y las métricas y trazas distribuidas.
 - **Despliegue continuo.** El flujo de GitHub Actions compila, prueba y construye las imágenes, pero no publica ni despliega; el despliegue en Azure es manual.
