@@ -1,0 +1,55 @@
+@startuml azure-sprint-4
+!pragma layout smetana
+!theme plain
+title AniTec — Despliegue en Azure Container Apps después del Sprint 4
+' Fuente: anitec-backend/deploy/azure/deploy.sh y scripts/core-migration. Verificado el 27/11/2026.
+
+actor "Ganadero /\nVeterinario" as User
+node "Frontend\n(Render, Vue 3)" as Spa
+cloud "Stripe\n(modo de prueba)" as Stripe
+cloud "Resend\n(sin clave: correo apagado)" as Resend
+
+rectangle "Grupo de recursos rg-anitec-sprint3 (East US 2)" {
+  rectangle "Entorno de Container Apps cae-anitec-sprint3\n(tipo express, plan Consumo)" {
+    component "ca-gateway\nYARP, ingreso externo\n1 a 2 réplicas" as Gw
+    component "ca-core\nnúcleo + escáner de alertas\n+ auditoría, ingreso externo (JWT)\n2 réplicas fijas" as Core
+    component "ca-subscriptions\ningreso externo (JWT)\n1 réplica" as Subs
+  }
+  component "acranitecd188d9\nContainer Registry (Basic)\nimágenes s4-b8e0a55" as Acr
+  component "log-anitec-sprint3\nLog Analytics (tope 0,5 GB/día)\nregistros JSON con CorrelationId" as Log
+}
+
+rectangle "Mexico Central" {
+  database "mysql-anitec-d188d9\nAzure Database for MySQL\nflexible (B1ms, 8.4)" as Mysql {
+    database "anitec-platform\n(núcleo, desde Sprint 4)" as DbCore
+    database "anitec-subscriptions" as DbSubs
+  }
+}
+
+cloud "Aiven\nMySQL gratuito\n(solo lectura: origen de la copia,\nrespaldo hasta el 21/12/2026)" as Aiven
+
+User --> Spa
+Spa --> Gw : HTTPS/JSON (JWT)
+Gw --> Core : HTTPS (URL pública de la app)
+Gw --> Subs : HTTPS (URL pública de la app)
+Core --> Subs : GET active-plan\n(timeout 2 s + circuit breaker)
+Core --> DbCore : TLS
+Subs --> DbSubs : TLS
+Subs --> Stripe : timeout 10 s + circuit breaker
+Stripe --> Gw : webhook firmado
+Core ..> Resend : correo de alertas\n(desactivado sin clave)
+Core ..> Log
+Gw ..> Log
+Subs ..> Log
+Acr ..> Gw
+Acr ..> Core
+Acr ..> Subs
+Aiven ..> DbCore : copia única (cutover del 27/11)
+
+note right of Core
+  Azure Files no se puede montar:
+  el entorno express no lo admite.
+  Las imágenes subidas siguen
+  en el disco de cada réplica.
+end note
+@enduml

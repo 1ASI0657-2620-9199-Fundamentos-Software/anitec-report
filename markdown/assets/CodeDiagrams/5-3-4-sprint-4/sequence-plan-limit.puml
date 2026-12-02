@@ -1,0 +1,44 @@
+@startuml sequence-plan-limit
+!theme plain
+title AniTec — Límite de animales del plan, con timeout y circuit breaker (Sprint 4)
+' Fuente: Anitec.Platform/Livestock (AnimalsController, AnimalPlanLimitService, SubscriptionPlanClient)
+' Regla: solo agrega una restricción donde un plan la dice. Sin plan, sin dirección o con Subscriptions caído, el ganadero sigue trabajando.
+
+actor "Ganadero" as User
+participant "API Gateway" as Gw
+participant "Núcleo\nAnimalsController" as Core
+participant "AnimalPlanLimitService" as Limit
+participant "SubscriptionPlanClient\n(timeout 2 s +\ncircuit breaker)" as Client
+participant "Subscriptions\nGET /subscriptions/active-plan" as Subs
+
+User -> Gw : POST /api/v1/animals (o /bulk)\nAuthorization + X-Correlation-Id
+Gw -> Core : reenvía
+Core -> Limit : CheckAsync(ganadero, token, cantidad)
+Limit -> Client : GetActivePlanAsync(token)
+alt circuito abierto
+  Client --> Limit : Unavailable (sin salir del proceso)
+  Limit --> Core : permitido (fail-open)
+else circuito cerrado
+  Client -> Subs : GET con el mismo token y el mismo id de correlación
+  alt 404 sin suscripción activa
+    Subs --> Client : 404
+    Client --> Limit : NoActivePlan
+    Limit --> Core : permitido
+  else 200 con el plan
+    Subs --> Client : planId, planName, maxAnimals
+    Limit -> Limit : animales actuales + cantidad > maxAnimals ?
+    alt supera el límite
+      Limit --> Core : rechazado
+      Core --> User : 409 PLAN_LIMIT_REACHED\n(plan, máximo, actuales)
+    else dentro del límite
+      Limit --> Core : permitido
+    end
+  else 5xx, 429 o sin respuesta en 2 s
+    Subs --> Client : error o silencio
+    Client --> Limit : Unavailable (cuenta para el circuito)
+    Limit --> Core : permitido (fail-open)
+  end
+end
+Core -> Core : registra los animales
+Core --> User : 201
+@enduml

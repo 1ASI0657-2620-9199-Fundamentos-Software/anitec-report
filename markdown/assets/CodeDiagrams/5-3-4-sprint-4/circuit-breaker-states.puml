@@ -1,0 +1,21 @@
+@startuml circuit-breaker-states
+!theme plain
+title AniTec — Estados del circuit breaker (Sprint 4)
+' Fuente: StripeResilience (Subscriptions → Stripe) y SubscriptionsClientRegistration (núcleo → Subscriptions).
+' Cada réplica tiene su propio circuito.
+
+[*] --> Cerrado
+state Cerrado : las llamadas salen\nse cuenta el resultado de cada una\nen una ventana de 30 s
+state Abierto : ninguna llamada sale del proceso\nrespuesta inmediata: 503 con Retry-After\n(Stripe) o fail-open (límite de animales)
+state SemiAbierto : sale una llamada de prueba
+
+Cerrado --> Abierto : la mitad o más de las llamadas de la ventana fallaron\ncon 3 llamadas como mínimo\n(5xx, 429, sin respuesta, timeout)
+Abierto --> SemiAbierto : pasan 30 s
+SemiAbierto --> Cerrado : la llamada de prueba funciona
+SemiAbierto --> Abierto : la llamada de prueba falla
+note right of Cerrado
+  No cuentan como fallo:
+  tarjeta rechazada (402), petición inválida (400),
+  sesión inexistente (404), ganadero sin plan (404)
+end note
+@enduml
