@@ -83,7 +83,7 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 | Azure rechazó montar Azure Files en el entorno de Container Apps. | El entorno es de tipo *express*, que solo admite volúmenes `EmptyDir` (5.3.4.6). | No se pudo corregir: las imágenes subidas siguen en el disco de cada réplica. El comando limpia lo que creó y lo explica. |
 | Con ingreso interno, el gateway recibía 404 de `ca-core` y `ca-subscriptions`; el nombre corto por HTTP fue rechazado. | El entorno *express* no tiene descubrimiento de servicios interno ni admite HTTP sin cifrar (5.3.4.6). | Se mantiene el ingreso externo protegido por el JWT y se corrigieron el informe y el diagrama del Sprint 3, que decían «interno». |
 | Durante esa prueba, el gateway y el núcleo quedaron unos minutos con direcciones HTTP que no funcionan en este entorno. | Error del equipo: los comandos de la prueba no se detenían ante el primer fallo. | Se volvió de inmediato a las direcciones HTTPS y `/gateway/status` mostró los tres destinos sanos. Los scripts nuevos deben detenerse ante el primer error. |
-| En Azure, el notificador informó 12 alertas «sin dirección»: ningún dueño tiene un perfil con correo. | La dirección de destino sale del perfil del ganadero y la tabla `profiles` de la base copiada tiene 0 filas; además falta la clave de Resend. | Sin corregir: se declara como limitación. Hace falta que el producto permita registrar el correo (por ejemplo al registrarse) y configurar la clave de Resend en Azure. |
+| En Azure, el notificador informó 12 alertas «sin dirección»: ningún dueño tiene un perfil con correo. | La dirección de destino sale del perfil del ganadero y la tabla `profiles` de la base copiada tiene 0 filas; además falta la clave de Resend. | Corregido el 02/12: el registro acepta un correo opcional y la clave de Resend está cargada en Azure; ese día llegó un correo de alerta a un buzón real. Los usuarios anteriores siguen sin correo. |
 | (02/12) Una alerta de un dueño sin correo gastaba sus 3 intentos y no se enviaba nunca, aunque luego se registrara el correo. | El notificador marcaba los intentos como agotados al no hallar dirección. | Corregido: sin dirección la alerta espera; un 429 tampoco gasta intento (`fix/alert-email-retry`). Las 12 alertas creadas en Azure antes de la corrección quedaron con los intentos agotados. |
 | (02/12) Las dos réplicas podían enviar el mismo correo si sus pasadas coincidían. | Ambas leían las alertas pendientes antes de que la otra marcara el envío. | Corregido: la réplica reserva la alerta antes de enviar (`fix/alert-email-once-per-alert`), con dos pruebas de la carrera. En el entorno Compose, dos réplicas y 5 alertas con dirección: 5 envíos. |
 | (02/12) El filtro «Operación» de la auditoría aparecía vacío. | PrimeVue muestra vacío un valor nulo. | Corregido en el frontend (`fix/audit-filter-all-option`). |
@@ -98,7 +98,7 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 - El correo solo llegará al buzón de la cuenta de Resend mientras se use el remitente de pruebas, y solo si el perfil del ganadero tiene un correo.
 - El frontend no tiene pruebas automatizadas.
 - Las imágenes que los usuarios suben siguen en el disco de cada réplica de Azure: se pierden al reiniciar y no se comparten (Azure Files no se admite en este entorno), y las que estaban en Render no se pueden recuperar.
-- La clave de Resend está cargada en Azure desde el 02/12, pero los usuarios que ya existían no tienen correo en su perfil: solo reciben correo quienes lo indiquen al registrarse (o por la API de perfiles). Con el remitente de pruebas de Resend, además, solo se entrega a la dirección de la cuenta de Resend. La llegada a un buzón real no se comprobó en este corte.
+- La clave de Resend está cargada en Azure desde el 02/12, pero los usuarios que ya existían no tienen correo en su perfil: solo reciben correo quienes lo indiquen al registrarse (o por la API de perfiles). Con el remitente de pruebas de Resend, además, solo se entrega a la dirección de la cuenta de Resend. La llegada a un buzón real se comprobó el 02/12 con la dirección de la cuenta de Resend.
 - El backend antiguo de Render sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito el 21/12/2026. Al publicar `v1.4.0` se redesplegó solo y aplicó las migraciones nuevas sobre Aiven.
 
 ## 5.3.4.2. Development Evidence for Sprint Review
@@ -134,6 +134,7 @@ Los commits siguen Conventional Commits y están en `develop` de cada repositori
 | `2409ae6` | `feature/plan-limit-message` | Mensaje del límite de plan con enlace a los planes. |
 | `7b1900e` | `fix/audit-filter-all-option` | El filtro de auditoría muestra «Todas las operaciones». |
 | `ff9a421` | `feature/sign-up-email` | Campo de correo opcional en el formulario de registro. |
+| `acb8621` | `feature/date-picker-fields` | Botón de calendario en todos los campos de fecha. |
 
 ## 5.3.4.3. Testing Suite Evidence for Sprint Review
 
@@ -214,7 +215,7 @@ El 27/11/2026 se actualizaron las tres apps a las imágenes del Sprint 4 (`s4-b8
 
 **Latencia hacia la base, antes y después.** Se comparó la duración que Entity Framework registra para la consulta de la tabla `users` desde `ca-core` (East US 2). **Antes**, con la base en Aiven (registros guardados en Log Analytics entre el 09/11 y el 27/11): mediana de **61 ms** y percentil 95 de 71 ms, en 49 consultas. **Después**, con la base en Azure (México Central), el 02/12 se subió unos minutos el nivel de registro de las consultas, se enviaron peticiones de inicio de sesión inválido y se restauró: mediana de **46 ms** y percentil 95 de 47 ms, en 29 consultas. La base nueva responde unos 15 ms antes. Son muestras pequeñas, de días distintos y con poca carga: no es una prueba de rendimiento. Una medición de punta a punta desde el equipo del equipo (30 peticiones) dio 387 ms de mediana en `/health` y 541 ms en un inicio de sesión inválido, cifras dominadas por la red hasta East US 2.
 
-**No se ejecutó en Azure:** el envío real de un correo (no hay clave de Resend), la alerta de errores 5xx, la alerta de costos y una sesión autenticada de punta a punta con los scripts de verificación (usan cuentas del entorno de desarrollo). El recorrido autenticado con datos reales queda para quien tenga una cuenta del sistema publicado.
+**No se ejecutó en Azure al 27/11** (el correo real se comprobó después, el 02/12): el envío real de un correo (no había clave de Resend), la alerta de errores 5xx, la alerta de costos y una sesión autenticada de punta a punta con los scripts de verificación (usan cuentas del entorno de desarrollo). El recorrido autenticado con datos reales queda para quien tenga una cuenta del sistema publicado.
 
 ### Frontend
 
@@ -243,6 +244,10 @@ El 02/12/2026 las pantallas nuevas se abrieron en el frontend en local contra el
 ### Correo de las alertas con Resend (entorno local)
 
 El 02/12/2026 se levantó Compose con la clave de Resend del equipo (leída del archivo ignorado por Git, sin imprimirla) y un perfil del ganadero con `delivered@resend.dev`, la dirección de pruebas de Resend que acepta el mensaje sin entregarlo a un buzón real. El registro de la réplica que envió mostró `Alert e-mails: 5 sent, 0 failed, 7 without address, 0 skipped` y la otra réplica `0 sent`; las 5 alertas quedaron marcadas con correo enviado. Las 7 alertas de los demás usuarios, sin correo, quedan en espera. Esto comprueba la clave, la llamada y el manejo de la respuesta; **no** comprueba la llegada del correo a un buzón real.
+
+### Correo recibido en un buzón real (Azure)
+
+El 02/12/2026 se probó el recorrido completo desde la web publicada: se registró un ganadero nuevo con la dirección de la cuenta de Resend del equipo y se creó, a las 17:00 (hora de Perú), una actividad con fecha del día y estado «Pendiente». El escaneo de las 17:06 de `ca-core` registró 1 alerta creada (la otra réplica, 0) y la llamada a la API de Resend respondió 200. El correo «AniTec: Actividad pendiente - prueba de correo», con el enlace a la aplicación, llegó a la bandeja de entrada a las 17:06. Es una sola prueba y con el remitente de pruebas de Resend, que solo entrega a la dirección de la propia cuenta: para escribir a otros ganaderos haría falta un dominio propio verificado.
 
 ### Diagramas de los cambios del Sprint
 
@@ -411,6 +416,8 @@ Estos hallazgos se suman a los de 5.3.3.6 (región de MySQL) y quedan en `deploy
 ### Releases
 
 El 02/12/2026 se publicó `v1.4.0` en backend (`main` en `4a30f9b`) y frontend (`main` en `badbb0a`), con ramas `release/v1.4.0`, fusión sin avance rápido y etiqueta anotada. Antes de publicar, el CI del backend estaba en verde para el commit incluido y el frontend compiló sin errores (no tiene CI). Después, el sitio del frontend en Render sirvió la versión nueva (el formulario de registro muestra el campo de correo) y el backend antiguo de Render expuso las rutas de alertas.
+
+El mismo día se publicó `v1.4.1`, solo del frontend (`main` en `67f31bf`): los seis campos de fecha (actividades, movimientos, eventos sanitarios y animales) tienen un botón que abre un calendario, en español o inglés según el idioma elegido, y envían la fecha en el mismo formato que antes. Se comprobó en local que la fecha elegida se guarda igual y que los campos obligatorios siguen impidiendo guardar vacíos.
 
 ### Operación del entorno
 
