@@ -99,7 +99,7 @@ El capítulo IV queda como se entregó; las diferencias entre el diseño de 4.3.
 - El frontend no tiene pruebas automatizadas.
 - Las imágenes que los usuarios suben siguen en el disco de cada réplica de Azure: se pierden al reiniciar y no se comparten (Azure Files no se admite en este entorno), y las que estaban en Render no se pueden recuperar.
 - La clave de Resend está cargada en Azure desde el 02/12, pero los usuarios que ya existían no tienen correo en su perfil: solo reciben correo quienes lo indiquen al registrarse (o por la API de perfiles). Con el remitente de pruebas de Resend, además, solo se entrega a la dirección de la cuenta de Resend. La llegada a un buzón real no se comprobó en este corte.
-- El backend antiguo de Render sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito el 21/12/2026.
+- El backend antiguo de Render sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito el 21/12/2026. Al publicar `v1.4.0` se redesplegó solo y aplicó las migraciones nuevas sobre Aiven.
 
 ## 5.3.4.2. Development Evidence for Sprint Review
 
@@ -388,7 +388,7 @@ El 27/11/2026, con autorización del equipo en cada paso, se hizo lo siguiente s
 
 7. **Actualización del 02/12.** Las tres apps pasaron a las imágenes con las correcciones del correo y, después, con el correo opcional del registro; `ca-core` recibió la clave de Resend como secreto (`Resend__ApiKey`). Después del cambio, `/health` respondió 200, los tres destinos del gateway quedaron `Healthy` y un inicio de sesión inválido respondió 400.
 
-**El backend antiguo de Render** sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito; el frontend publicado apunta al gateway de Azure.
+**El backend antiguo de Render** sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito; el frontend publicado apunta al gateway de Azure. Render lo redespliega solo con cada cambio de `main`: al publicar `v1.4.0` (02/12) arrancó con el código nuevo y aplicó las migraciones del Sprint 4 sobre Aiven (tablas nuevas de auditoría y de alertas; su escáner también puede crear alertas allí). Los datos que ya existían no se modifican, pero la copia de respaldo ya no es idéntica a la que se leyó el 27/11.
 
 ### Hallazgos sobre el entorno de Azure
 
@@ -407,6 +407,10 @@ Estos hallazgos se suman a los de 5.3.3.6 (región de MySQL) y quedan en `deploy
   <img src="../../assets/chapter-5/Sprint4/github-actions-ci.png" alt="Ejecuciones del flujo CI en GitHub Actions" width="800">
   <p><i><b>Figura</b>: ejecuciones del flujo CI en GitHub (captura del 02/12/2026). La ejecución #16 aparece cancelada porque la siguiente llegó antes de que terminara.</i></p>
 </div>
+
+### Releases
+
+El 02/12/2026 se publicó `v1.4.0` en backend (`main` en `4a30f9b`) y frontend (`main` en `badbb0a`), con ramas `release/v1.4.0`, fusión sin avance rápido y etiqueta anotada. Antes de publicar, el CI del backend estaba en verde para el commit incluido y el frontend compiló sin errores (no tiene CI). Después, el sitio del frontend en Render sirvió la versión nueva (el formulario de registro muestra el campo de correo) y el backend antiguo de Render expuso las rutas de alertas.
 
 ### Operación del entorno
 
