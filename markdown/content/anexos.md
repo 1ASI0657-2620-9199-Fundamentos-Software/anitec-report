@@ -57,7 +57,7 @@
 - Tablero del Sprint Backlog 1: https://tinyurl.com/TrelloSprint1Anitec
 - Tablero del Sprint Backlog 2: https://tinyurl.com/TrelloSprint2Anitec
 - Tablero del Sprint Backlog 3: https://tinyurl.com/TrelloSprint3Anitec
-- Tablero del Sprint Backlog 4: https://tinyurl.com/TrelloSprint4Anitec
+- Tablero del Sprint Backlog 4: https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos
 
 <div style="page-break-before: always;"></div>
 

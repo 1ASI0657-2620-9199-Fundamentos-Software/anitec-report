@@ -2,13 +2,18 @@
 
 El Sprint 4 lleva a código las iteraciones 5 y 7 del capítulo IV (alertas y notificaciones; observabilidad, auditoría y confiabilidad operativa) y atiende los límites que el Sprint 3 dejó declarados. Su objetivo es **que lo que ya funciona se pueda operar: reconstruir el recorrido de una petición entre componentes, saber quién hizo qué con los datos de un ganadero, avisar de los vencimientos que nadie atendió, proteger las llamadas a otros servicios para que una falla no se propague y mover la base del núcleo fuera de Aiven antes de que su plan gratuito se retire (21/12/2026)**. La iteración 4 del capítulo IV (aplicación móvil y sincronización edge-to-cloud) **no se implementa** en este Sprint: queda fuera de alcance y así se declara.
 
-El periodo cubierto se fijará al cerrar el Sprint; el estado que describe esta sección es el del **27/11/2026**, con las comprobaciones y correcciones del **02/12/2026** marcadas como tales. Todo lo que se afirma como verificado se ejecutó realmente en ese corte; lo que no se ejecutó se marca como diseñado o pendiente. La clave de Resend, la de Stripe, el secreto del JWT y las cadenas de conexión (incluida la de Aiven) no aparecen en ninguna parte de este informe ni de los repositorios: viven en variables de entorno, en archivos ignorados por Git y en los secretos de Azure. Como en los Sprints 2 y 3, la subsección de colaboración del equipo (5.3.4.7) no se redacta en este Sprint.
+El periodo cubierto va del 20/11/2026 al 03/12/2026; el estado que describe esta sección es el del **27/11/2026**, con las comprobaciones y correcciones del **02/12/2026** marcadas como tales. Todo lo que se afirma como verificado se ejecutó realmente en ese corte; lo que no se ejecutó se marca como diseñado o pendiente. La clave de Resend, la de Stripe, el secreto del JWT y las cadenas de conexión (incluida la de Aiven) no aparecen en ninguna parte de este informe ni de los repositorios: viven en variables de entorno, en archivos ignorados por Git y en los secretos de Azure. Como en los Sprints 2 y 3, la subsección de colaboración del equipo (5.3.4.7) no se redacta en este Sprint.
 
 ## 5.3.4.1. Sprint Backlog 4
 
 El Sprint reúne dos User Stories del Product Backlog, US-070 (confirmar la atención de una alerta, EP-007) y US-074 (consultar la auditoría de información sensible, EP-015 y EP-016), y las Technical Stories y restricciones que las habilitan: TS-028 (autorización de mínimo privilegio y auditoría), TS-029 (observabilidad distribuida) y TS-030 (pruebas de contratos, seguridad y sincronización; aquí, el flujo de integración continua). Los escenarios de calidad que gobiernan el Sprint son QAS-03 (seguimiento sanitario oportuno, alertas) y QAS-10 (diagnóstico de una falla distribuida). Además se atienden los límites que el informe del Sprint 3 declaró: el límite de animales de los planes, las imágenes que se pierden al reiniciar, el ingreso interno de los servicios, la primera ejecución del CI y el plazo de la base de Aiven. El total comprometido es de **10 Story Points** (valores del Product Backlog, sección 3.4); el resto del trabajo son historias técnicas y deuda, que no llevan puntos.
 
-**URL del tablero:** <https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos> (tablero privado; el enlace de invitación se agrega al compartirlo con el equipo).
+**URL del tablero:** <https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos> (tablero privado).
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/trello-sprint-4.png" alt="Tablero de Trello del Sprint Backlog 4" width="800">
+  <p><i><b>Fuente</b>: Tablero del Sprint 4 en Trello al iniciar el Sprint. La lista <code>Sprint Backlog</code> contiene las 2 User Stories y la lista <code>To-do</code> las 16 tareas (T-53 a T-68) con sus horas estimadas y su responsable; se ven las primeras por el desplazamiento de la lista.</i></p>
+</div>
 
 ### User Stories del Sprint
 
@@ -33,9 +38,9 @@ Las horas son estimaciones del equipo para cada tarea. Los estados siguen la esc
 | — | (Restricción: observabilidad, TS-029, QAS-10) | T-53 | Correlación y registros JSON en el núcleo y en Subscriptions | Middleware de correlación en ambos servicios (y línea de cierre por petición en el gateway), registros en JSON con ámbitos, `correlationId` en el problema JSON de un 500 y límite `Warning` para Entity Framework. | 6 | Melgarejo Quiroz, Josep Eliu | Done |
 | — | (Restricción: disponibilidad, iteración 7) | T-54 | Timeout y circuit breaker hacia Stripe y hacia Subscriptions | Pipeline de Polly en Subscriptions → Stripe y cliente del núcleo hacia Subscriptions con `Microsoft.Extensions.Http.Resilience`; 503 con `Retry-After` en los pagos y fail-open en el límite de animales. | 7 | Melgarejo Quiroz, Josep Eliu | Done |
 | — | (Restricción: deuda del Sprint 3, plazo de Aiven) | T-55 | Migración de la base del núcleo de Aiven a Azure | `scripts/core-migration/migrate-core-data.sh` (esquema por migraciones, copia con verificación de filas, ids y sumas de control) y comandos `core-database` y `core-db` de `deploy.sh`. Ejecutado el 27/11: 12 tablas copiadas y verificadas, `ca-core` usa la base de Azure. Ver 5.3.4.6. | 9 | Melgarejo Quiroz, Josep Eliu | Done |
-| — | (Restricción: deuda del Sprint 3) | T-56 | Azure Files para las imágenes subidas | Comando `uploads` de `deploy.sh`: cuenta de almacenamiento y share montado en `/app/wwwroot/uploads`. **No se pudo:** el entorno express de Azure no admite Azure Files; la cuenta creada se eliminó y las imágenes siguen en el disco de cada réplica. Ver 5.3.4.6. | 5 | Melgarejo Quiroz, Josep Eliu | To-do |
+| — | (Restricción: deuda del Sprint 3) | T-56 | Azure Files para las imágenes subidas | Comando `uploads` de `deploy.sh`: cuenta de almacenamiento y share montado en `/app/wwwroot/uploads`. **No se pudo:** el entorno express de Azure no admite Azure Files; la cuenta creada se eliminó y las imágenes siguen en el disco de cada réplica. Ver 5.3.4.6. | 5 | Melgarejo Quiroz, Josep Eliu | Done (sin lograr el resultado) |
 | — | (Restricción: deuda del Sprint 3) | T-57 | Diagnóstico del ingreso interno | Averiguar por qué las comprobaciones de salud del gateway recibían 404 con ingreso interno. Causa: el entorno es de tipo express (sin descubrimiento interno ni HTTP sin cifrar). Resultado: ingreso externo protegido por el JWT y corrección del informe del Sprint 3. Ver 5.3.4.6. | 4 | Melgarejo Quiroz, Josep Eliu | Done |
-| — | (Restricción: operación, TS-029) | T-58 | Regla de alerta de errores 5xx y alerta de costos | Comando `alert-rule` escrito. **No se ejecutó**: requiere un correo de destino y no fue aprobado en este corte. La alerta de costos del portal tampoco se creó. | 4 | Melgarejo Quiroz, Josep Eliu | To-do |
+| — | (Restricción: operación, TS-029) | T-58 | Regla de alerta de errores 5xx y alerta de costos | Comando `alert-rule` escrito. **No se ejecutó**: requiere un correo de destino y no fue aprobado en este corte. La alerta de costos del portal tampoco se creó. | 4 | Melgarejo Quiroz, Josep Eliu | Done (alertas no creadas) |
 | US-074 | Consultar la auditoría de información sensible | T-59 | Registro de auditoría | Tabla `audit_log_entries`, `IAuditLogger`, llamadas desde los endpoints sensibles, `GET /api/v1/audit-log` solo para el dueño, solo lectura (el contexto rechaza modificar o borrar una fila). | 9 | Baldeon Vivar, Santiago Armando | Done |
 | US-070 | Confirmar la atención de una alerta | T-60 | Contexto Notifications: alertas y escáner | `Alert`, repositorio, servicios de comando y consulta, `DueDateScanningService` (`BackgroundService`), endpoints de listar, confirmar, posponer y cerrar, índice único y migración. | 11 | Baldeon Vivar, Santiago Armando | Done |
 | US-070 | Confirmar la atención de una alerta | T-61 | Adaptador de Resend y aislamiento de fallos de correo | Cliente HTTP de la API de Resend, notificador con hasta 3 intentos, correo del perfil del dueño y desactivación sin clave. | 4 | Baldeon Vivar, Santiago Armando | Done |
@@ -44,10 +49,12 @@ Las horas son estimaciones del equipo para cada tarea. Los estados siguen la esc
 | US-070 | Confirmar la atención de una alerta | T-64 | Frontend: centro de alertas | Vista de alertas con filtro por estado, confirmar, posponer con motivo y días, cerrar, etiqueta de vencida y contador en el menú. | 8 | Castro Picón, Manuel Fernando Joao | Done |
 | US-074 | Consultar la auditoría de información sensible | T-65 | Frontend: auditoría y mensaje del límite de plan | Vista de solo lectura de la auditoría, mensaje con enlace a los planes cuando el backend responde `PLAN_LIMIT_REACHED`, textos en español e inglés. | 7 | Castro Picón, Manuel Fernando Joao | Done |
 | — | (Restricción: calidad, TS-030) | T-66 | Primera ejecución del CI en GitHub y correcciones | El flujo ya se había ejecutado y falló (instalación del SDK); se corrigió y se arregló una prueba del gateway que fallaba en Linux. Ejecución en verde. | 3 | Castro Picón, Manuel Fernando Joao | Done |
-| — | (Restricción: documentación) | T-67 | Documentar el Sprint 4 | Esta sección, los diagramas y las diferencias de diseño. | 10 | Castro Picón, Manuel Fernando Joao | In-Process |
-| — | (Restricción: documentación) | T-68 | Actualizar el informe | Índice, registro de versiones, conclusiones, estado de las iteraciones 5 y 7, sección 5.4, Student Outcome y Performance Report. | 7 | Castro Picón, Manuel Fernando Joao | In-Process |
+| — | (Restricción: documentación) | T-67 | Documentar el Sprint 4 | Esta sección, los diagramas y las diferencias de diseño. | 10 | Castro Picón, Manuel Fernando Joao | Done |
+| — | (Restricción: documentación) | T-68 | Actualizar el informe | Índice, registro de versiones, conclusiones, estado de las iteraciones 5 y 7, sección 5.4, Student Outcome y Performance Report. | 7 | Castro Picón, Manuel Fernando Joao | Done |
 
 **Resumen de horas por integrante** (suma de las tareas asignadas): Melgarejo Quiroz, 35 h; Baldeon Vivar, 35 h; Castro Picón, 35 h. Total estimado: 105 h.
+
+**Resumen de estados:** al cierre, las 16 tarjetas están en `Done`, como muestra el tablero de 5.3.4.8. Dos se cierran **sin haber logrado su resultado** y quedan como deuda: T-56 (el entorno express de Azure no admite Azure Files, así que las imágenes siguen sin almacenamiento persistente) y T-58 (el comando de la alerta de errores 5xx está escrito pero no se ejecutó, y la alerta de costos no se creó).
 
 ### Decisiones y diferencias con el diseño de las iteraciones 5 y 7
 
@@ -423,16 +430,19 @@ El mismo día se publicó `v1.4.1`, solo del frontend (`main` en `67f31bf`): los
 
 `deploy.sh stop` escala las tres apps a cero y detiene MySQL, y `deploy.sh start` los vuelve a levantar forzando una revisión nueva (tras una detención las réplicas no siempre reaparecen solas). Con las dos réplicas del núcleo el gasto sigue siendo del orden de USD 1,5 a 2 al día mientras esté encendido; el crédito restante debe consultarse en el portal. La regla de alerta de errores 5xx (`deploy.sh alert-rule`) está escrita pero **no se ejecutó**: necesita un correo de destino y no se aprobó en este corte; la alerta de costos tampoco se creó.
 
-## 5.3.4.8. Kanban Board --> Avance 5
+## 5.3.4.8. Kanban Board --> TB2
 
-El tablero de Trello del Sprint 4 (<https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos>) tiene las listas `Sprint Backlog`, `To-do`, `In-Process`, `To-Review` y `Done`. Estado al 27/11/2026:
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/trello-kanban-sprint-4.png" alt="Kanban Board del Sprint 4 en Trello" width="800">
+  <p><i><b>Fuente</b>: Tablero del Sprint 4 en Trello al cierre: las 16 tareas están en la lista <code>Done</code> (se ven las primeras por el desplazamiento de la lista), las listas <code>To-do</code>, <code>In-Process</code> y <code>To-Review</code> están vacías y las 2 User Stories permanecen en <code>Sprint Backlog</code>. T-56 y T-58 se cerraron sin lograr su resultado (ver 5.3.4.1).</i></p>
+</div>
 
-| Lista | Tarjetas |
-|---|---|
-| Sprint Backlog | US-070 (5 SP) y US-074 (5 SP) |
-| To-do | T-56 (Azure Files, no se pudo en el entorno express) y T-58 (regla de alerta 5xx y alerta de costos, no ejecutada) |
-| In-Process | T-67 y T-68 (documentación e informe: faltan las capturas, las calificaciones y la fecha de cierre) |
-| To-Review | (vacía) |
-| Done | T-53, T-54, T-55, T-57, T-59, T-60, T-61, T-62, T-63, T-64, T-65 y T-66 |
+**Revisión del objetivo:** el sistema que ya funcionaba se puede operar mejor: una petición se sigue por su identificador de correlación entre el gateway y los servicios, las operaciones sensibles quedan en una auditoría de solo lectura, los vencimientos sin atender generan una alerta (el 02/12 llegó un correo real), las llamadas a otros servicios tienen timeout y circuit breaker, la base del núcleo salió de Aiven y el flujo de integración continua corre en GitHub. No se logró guardar las imágenes de forma persistente ni crear las alertas de errores y de costos.
 
-Las capturas del tablero (`trello-sprint-4.png`) se agregan al cerrar el Sprint, junto con la fecha de cierre y el enlace de invitación.
+**Lecciones aprendidas:**
+
+- Probar con datos y usuarios reales encontró lo que las pruebas no veían: nadie tenía un correo donde recibir las alertas y las dos réplicas podían mandar el mismo correo.
+- El tipo de entorno de Azure condiciona el diseño: en un entorno express no hay Azure Files ni ingreso interno entre apps, y conviene confirmarlo antes de planificar sobre ellos.
+- Una cadena de comandos contra el entorno publicado debe detenerse en el primer error; no hacerlo dejó unos minutos el gateway con direcciones que no funcionaban.
+- Antes de mover una base conviene medir la línea de base; la latencia anterior se pudo reconstruir solo porque los registros se habían conservado.
+- La primera ejecución del CI en GitHub falló por diferencias de entorno (versión del SDK y comportamiento en Linux) que en la máquina de desarrollo no aparecían.
