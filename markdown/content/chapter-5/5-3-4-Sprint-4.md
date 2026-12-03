@@ -8,7 +8,9 @@ El periodo cubierto va del 20/11/2026 al 03/12/2026; el estado que describe esta
 
 El Sprint reúne dos User Stories del Product Backlog, US-070 (confirmar la atención de una alerta, EP-007) y US-074 (consultar la auditoría de información sensible, EP-015 y EP-016), y las Technical Stories y restricciones que las habilitan: TS-028 (autorización de mínimo privilegio y auditoría), TS-029 (observabilidad distribuida) y TS-030 (pruebas de contratos, seguridad y sincronización; aquí, el flujo de integración continua). Los escenarios de calidad que gobiernan el Sprint son QAS-03 (seguimiento sanitario oportuno, alertas) y QAS-10 (diagnóstico de una falla distribuida). Además se atienden los límites que el informe del Sprint 3 declaró: el límite de animales de los planes, las imágenes que se pierden al reiniciar, el ingreso interno de los servicios, la primera ejecución del CI y el plazo de la base de Aiven. El total comprometido es de **10 Story Points** (valores del Product Backlog, sección 3.4); el resto del trabajo son historias técnicas y deuda, que no llevan puntos.
 
-**URL del tablero:** <https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos> (tablero privado).
+**URL del tablero:** <https://trello.com/b/42cJlvyL/anitec-sprint-4-fundamentos>
+
+**Enlace de invitación al tablero:** <https://trello.com/invite/b/6b0a01c729a5de1dad48f31a/ATTIedf16c56b0955a0af2bb044176b3088b727094F0/anitec-sprint-4-fundamentos>
 
 <div align="center">
   <img src="../../assets/chapter-5/Sprint4/trello-sprint-4.png" alt="Tablero de Trello del Sprint Backlog 4" width="800">
