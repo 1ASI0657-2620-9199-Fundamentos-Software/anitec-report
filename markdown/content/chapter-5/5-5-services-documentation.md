@@ -492,6 +492,6 @@ HTTP 201
 
 - El Swagger describe pocas operaciones con texto y, en la mayoría, solo declara la respuesta 200: los demás códigos, los roles y las validaciones están en las tablas de esta sección, no en Swagger. Mejorarlo exige anotar los controladores.
 - La respuesta del registro devuelve un objeto de mensaje interno (`message.name`) en lugar de un texto simple.
-- El enlace «Terms of service» del Swagger del núcleo apunta a una dirección de relleno.
+- El enlace «Terms of service» del Swagger del núcleo apunta a una dirección de relleno; los términos y condiciones están en el [Anexo I](../anexos.md).
 - Cada servicio publica su propio Swagger; no hay un documento único.
 - No hay límite general de peticiones por usuario (solo la telemetría lo tiene).
