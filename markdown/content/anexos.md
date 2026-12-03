@@ -7,7 +7,6 @@
 - Exposición Avance 1: https://tinyurl.com/ExposicionAvance1
 - Exposición TB1: https://tinyurl.com/ExposicionTB1
 - Exposición AV2: https://tinyurl.com/ExposicionAvance2
-- Exposición TB2: https://tinyurl.com/ExpoTB2
 
 <div style="page-break-before: always;"></div>
 
@@ -54,9 +53,9 @@
 - Despliegue de la landing page: https://1asi0657-2620-9199-fundamentos-software.github.io/anitec-landing-page/
 - Despliegue del frontend web: https://anitec-frontend-cve3.onrender.com
 - Despliegue del backend web: https://anitec-backend-tbm0.onrender.com/swagger/index.html
-- Tablero del Sprint Backlog 1: https://tinyurl.com/TrelloSprint1Anitec
-- Tablero del Sprint Backlog 2: https://tinyurl.com/TrelloSprint2Anitec
-- Tablero del Sprint Backlog 3: https://tinyurl.com/TrelloSprint3Anitec
+- Tablero del Sprint Backlog 1: https://trello.com/invite/b/6ac93c4ecaa0b01d412cbc92/ATTIa9bee769aa9d2a18458e3933f1ccf56f3135D90F/sprint-1-fundamentos
+- Tablero del Sprint Backlog 2: https://trello.com/b/qqmYGwfz/sprint-2-fundamentos
+- Tablero del Sprint Backlog 3: https://trello.com/invite/b/6af637d50fe9233b03f43c0e/ATTI6e83c702ec8527994a555386c80262bf81AE560D/anitec-sprint-3-fundamentos
 - Tablero del Sprint Backlog 4: https://trello.com/invite/b/6b0a01c729a5de1dad48f31a/ATTIedf16c56b0955a0af2bb044176b3088b727094F0/anitec-sprint-4-fundamentos
 
 <div style="page-break-before: always;"></div>
