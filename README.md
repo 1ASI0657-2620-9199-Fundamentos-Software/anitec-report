@@ -13,6 +13,7 @@
 
 <h3 align="center"><strong>Profesor:  Daniel Enrique Mori Yzaguirre</strong></h3>
 <h3 align="center"><strong>TRABAJO FINAL</strong></h3>
+<h3 align="center"><strong>Nombre de la Startup : Titan</strong></h3>
 <h3 align="center"><strong>Nombre del Producto  : AniTec</strong></h3>
 
 <h3 align="center"><strong>Integrantes:</strong></h3>
@@ -48,7 +49,7 @@
 </div>
 
 <h3 align="center"><strong>Período 202620</strong></h3>
-<h3 align="center"><strong>Octubre 2026</strong></h3>
+<h3 align="center"><strong>Diciembre 2026</strong></h3>
 
 <div style="page-break-before: always;"></div>
 
@@ -230,6 +231,15 @@
 - [5.4. MicroServices Deployment](./markdown/content/chapter-5/5-4-microservices-deployment.md)
   - [5.4.1. Cloud Architecture Diagrams](./markdown/content/chapter-5/5-4-microservices-deployment.md)
   - [5.4.2. Cloud Architecture Deployment](./markdown/content/chapter-5/5-4-microservices-deployment.md)
+- [5.5. Documentación de Servicios (APIs)](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.1. Servicios y direcciones](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.2. Cómo empezar a consumir las APIs](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.3. Reglas comunes](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.4. Referencia del núcleo](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.5. Referencia de suscripciones y pagos](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.6. Flujos de ejemplo](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.7. Ejemplos de petición y respuesta](./markdown/content/chapter-5/5-5-services-documentation.md)
+  - [5.5.8. Límites actuales de la documentación](./markdown/content/chapter-5/5-5-services-documentation.md)
 
 ### [Conclusiones](./markdown/content/conclusiones.md)
 
