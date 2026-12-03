@@ -280,6 +280,8 @@ El 02/12/2026 se probó el recorrido completo desde la web publicada: se registr
 
 ## 5.3.4.5. Microservices Documentation Evidence for Sprint Review
 
+La documentación completa de las APIs, con la guía para consumirlas y las capturas de Swagger (incluidas las de alertas y auditoría de este Sprint), está en la [sección 5.5](./5-5-services-documentation.md).
+
 Los endpoints nuevos se documentan en el Swagger de cada servicio (el del núcleo en `/swagger` del núcleo y el de Subscriptions en el suyo). Todos exigen el token del usuario y se publican a través del gateway bajo `/api/v1`.
 
 | Servicio | Endpoint | Rol | Descripción |
