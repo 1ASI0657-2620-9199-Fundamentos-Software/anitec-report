@@ -218,6 +218,13 @@ El 27/11/2026 se actualizaron las tres apps a las imágenes del Sprint 4 (`s4-b8
 | Inicio de sesión inválido (consulta la tabla `users` de la base de Azure) | 400 |
 | `X-Correlation-Id: azure-s4-smoke-1` enviado al gateway | Volvió igual en la respuesta |
 
+**Una petición seguida entre servicios (QAS-10).** El 02/12/2026 a las 19:53 (hora de Perú; 00:53 UTC del 03/12) se enviaron al gateway dos peticiones sin token con el mismo `X-Correlation-Id`, `tb2-captura-anitec-20261202`: `GET /api/v1/herds` y `GET /api/v1/subscription-plans`, y las dos respondieron 401. Una sola consulta en Log Analytics por ese identificador devuelve las cuatro líneas: la de `ca-gateway` y la de `ca-core` para la primera petición, y la de `ca-gateway` y la de `ca-subscriptions` para la segunda.
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/azure-logs-correlacion.png" alt="Consulta en Log Analytics por identificador de correlación" width="850">
+  <p><i><b>Fuente</b>: Captura de Log Analytics (<code>log-anitec-sprint3</code>): el mismo identificador en <code>ca-gateway</code>, <code>ca-core</code> y <code>ca-subscriptions</code>.</i></p>
+</div>
+
 **El escáner en Azure.** La consulta a Log Analytics (`ContainerAppConsoleLogs_CL`) mostró el primer paso del escáner de `ca-core` justo después del cambio: *«Due date scan finished: 12 alerts created»*, y en el mismo instante *«0 alerts created»* de la otra réplica. Es decir, las dos réplicas escanearon a la vez, se crearon 12 alertas (sobre los datos copiados desde Aiven) y no se duplicó ninguna: el comportamiento que 5.3.4.4 verificó en Compose se repitió en Azure. El notificador informó *«12 without address»*: los 12 dueños no tienen un perfil con correo (la tabla `profiles` de la base copiada tiene 0 filas) y además la clave de Resend no está configurada, así que **no se envió ningún correo**. Es la limitación más importante de US-070 en este corte: el correo solo llegará cuando el producto permita registrar el correo del ganadero y se configure la clave de Resend.
 
 **Latencia hacia la base, antes y después.** Se comparó la duración que Entity Framework registra para la consulta de la tabla `users` desde `ca-core` (East US 2). **Antes**, con la base en Aiven (registros guardados en Log Analytics entre el 09/11 y el 27/11): mediana de **61 ms** y percentil 95 de 71 ms, en 49 consultas. **Después**, con la base en Azure (México Central), el 02/12 se subió unos minutos el nivel de registro de las consultas, se enviaron peticiones de inicio de sesión inválido y se restauró: mediana de **46 ms** y percentil 95 de 47 ms, en 29 consultas. La base nueva responde unos 15 ms antes. Son muestras pequeñas, de días distintos y con poca carga: no es una prueba de rendimiento. Una medición de punta a punta desde el equipo del equipo (30 peticiones) dio 387 ms de mediana en `/health` y 541 ms en un inicio de sesión inválido, cifras dominadas por la red hasta East US 2.
@@ -401,6 +408,28 @@ El 27/11/2026, con autorización del equipo en cada paso, se hizo lo siguiente s
 6. **Comprobación.** Los resultados están en 5.3.4.4 («Verificación en Azure»): las tres apps sanas, endpoints nuevos presentes, base de Azure consultada y el escáner con las dos réplicas sin duplicar alertas.
 
 7. **Actualización del 02/12.** Las tres apps pasaron a las imágenes con las correcciones del correo y, después, con el correo opcional del registro; `ca-core` recibió la clave de Resend como secreto (`Resend__ApiKey`). Después del cambio, `/health` respondió 200, los tres destinos del gateway quedaron `Healthy` y un inicio de sesión inválido respondió 400.
+
+**Capturas del portal de Azure (02/12/2026).** Se recortaron las barras del navegador y se ocultó el identificador de la suscripción.
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/azure-recursos.png" alt="Recursos del grupo rg-anitec-sprint3" width="850">
+  <p><i><b>Fuente</b>: Los siete recursos de <code>rg-anitec-sprint3</code>: registro de imágenes, tres apps contenedoras, entorno, Log Analytics (East US 2) y servidor MySQL (Mexico Central).</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/azure-ca-gateway.png" alt="Información general de ca-gateway" width="850">
+  <p><i><b>Fuente</b>: <code>ca-gateway</code> en ejecución, con su dirección pública; el tipo de entorno es «Rápido» (<i>express</i>).</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/azure-ca-core-revision.png" alt="Revisión activa de ca-core" width="850">
+  <p><i><b>Fuente</b>: Revisión activa de <code>ca-core</code>, en ejecución, con el 100 % del tráfico y dos réplicas.</i></p>
+</div>
+
+<div align="center">
+  <img src="../../assets/chapter-5/Sprint4/azure-mysql-bases.png" alt="Bases de datos del servidor MySQL" width="850">
+  <p><i><b>Fuente</b>: El servidor <code>mysql-anitec-d188d9</code> con las bases <code>anitec-platform</code> (núcleo) y <code>anitec-subscriptions</code>.</i></p>
+</div>
 
 **El backend antiguo de Render** sigue conectado a Aiven y dejará de funcionar cuando Aiven retire su plan gratuito; el frontend publicado apunta al gateway de Azure. Render lo redespliega solo con cada cambio de `main`: al publicar `v1.4.0` (02/12) arrancó con el código nuevo y aplicó las migraciones del Sprint 4 sobre Aiven (tablas nuevas de auditoría y de alertas; su escáner también puede crear alertas allí). Los datos que ya existían no se modifican, pero la copia de respaldo ya no es idéntica a la que se leyó el 27/11.
 
