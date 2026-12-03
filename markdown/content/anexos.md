@@ -52,7 +52,9 @@
 - Repositorio del backend web: https://github.com/1ASI0657-2620-9199-Fundamentos-Software/anitec-backend
 - Despliegue de la landing page: https://1asi0657-2620-9199-fundamentos-software.github.io/anitec-landing-page/
 - Despliegue del frontend web: https://anitec-frontend-cve3.onrender.com
-- Despliegue del backend web: https://anitec-backend-tbm0.onrender.com/swagger/index.html
+- Despliegue del backend web (Microsoft Azure), Swagger del núcleo a través del API Gateway: https://ca-gateway.ambitiousbeach-b230ce78.eastus2.azurecontainerapps.io/swagger/index.html
+- Despliegue del backend web (Microsoft Azure), Swagger del servicio de suscripciones: https://ca-subscriptions.ambitiousbeach-b230ce78.eastus2.azurecontainerapps.io/swagger/index.html
+- Backend anterior en Render (la aplicación web ya no lo usa; funciona hasta que Aiven retire su plan gratuito el 21/12/2026): https://anitec-backend-tbm0.onrender.com/swagger/index.html
 - Tablero del Sprint Backlog 1: https://trello.com/invite/b/6ac93c4ecaa0b01d412cbc92/ATTIa9bee769aa9d2a18458e3933f1ccf56f3135D90F/sprint-1-fundamentos
 - Tablero del Sprint Backlog 2: https://trello.com/b/qqmYGwfz/sprint-2-fundamentos
 - Tablero del Sprint Backlog 3: https://trello.com/invite/b/6af637d50fe9233b03f43c0e/ATTI6e83c702ec8527994a555386c80262bf81AE560D/anitec-sprint-3-fundamentos
